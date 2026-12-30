@@ -1,0 +1,12 @@
+# Testes
+
+Nenhum precisa de emulador nem de ROM.
+
+| Teste | O que confere |
+|---|---|
+| `python testes/testa_bibliotecas.py` | todas as bibliotecas que o código usa estão instaladas |
+| `python testes/testa_maratona.py` | o laço de partidas, com um robô falso (uns 2 minutos) |
+| `node testes/contagem.mjs` | o contador de visitas |
+| `python testes/testa_transmissao.py` | transmissão e página, contra o servidor local |
+
+O último precisa do servidor ligado. Antes: `python transmissao/gerar_token.py` e, em outro terminal, dentro de `site`, `npm install` e `npm run local`.

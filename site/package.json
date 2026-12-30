@@ -1,0 +1,12 @@
+{
+  "name": "ia-firered-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "local": "wrangler dev --port 8787 --ip 127.0.0.1 --show-interactive-dev-session=false",
+    "publicar:sala": "wrangler deploy --config sala/wrangler.jsonc",
+    "publicar:pagina": "wrangler pages deploy --cwd pages --branch main",
+    "publicar": "npm run publicar:sala && npm run publicar:pagina"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

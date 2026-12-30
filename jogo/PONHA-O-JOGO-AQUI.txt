@@ -1,0 +1,4 @@
+Ponha nesta pasta a sua cópia do Pokémon FireRed (arquivo .gba ou .zip).
+
+Tem de ser a versão em inglês, 1.1 (USA/Europe, Rev 1). Se for outra, o instalador avisa qual é.
+O nome do arquivo não importa. Ele não sai do seu computador.

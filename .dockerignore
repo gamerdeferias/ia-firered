@@ -1,0 +1,9 @@
+# só entra na imagem o que está na lista
+*
+!requirements.txt
+!preparar.py
+!robo
+!transmissao
+!testes
+!linux
+**/__pycache__

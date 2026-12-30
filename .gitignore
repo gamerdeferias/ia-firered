@@ -1,0 +1,30 @@
+# nada do jogo
+*.gba
+*.sav
+*.SaveRAM
+*.State
+emulador/
+emulador.novo/
+emulador.zip
+dados/
+
+# coisas deste computador
+config.json
+estado/
+segredos/
+.dev.vars
+.env*
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+capturas/
+*.mkv
+*.mp4
+
+# o jogo de cada um
+jogo/*
+!jogo/PONHA-O-JOGO-AQUI.txt
+
+# instalação com Docker
+linux/ambiente

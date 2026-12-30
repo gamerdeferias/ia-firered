@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA-firered: Claude Code zerando Pokémon FireRed, ao vivo</title>
+<meta name="description" content="Um programa escrito pelo Claude Code joga Pokémon FireRed do começo ao fim, sem parar, só olhando a tela e apertando botão. Assista ao vivo e veja o código.">
+<meta name="theme-color" content="#0f1118">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IA-firered">
+<meta property="og:title" content="Claude Code zerando Pokémon FireRed, ao vivo">
+<meta property="og:description" content="Um robô joga do começo ao fim, sem parar, só olhando a tela e apertando botão. Assista agora.">
+<meta property="og:image" content="https://gamerdeferias.pages.dev/capa.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="pagina.js"></script>
+</head>
+<body data-estado="conectando">
+
+<header class="topo">
+  <h1><b>IA-firered</b> <span>Claude Code zerando Pokémon FireRed</span></h1>
+  <p class="sinal"><i aria-hidden="true"></i><strong id="sinal" role="status">Conectando</strong><span id="gente"></span></p>
+</header>
+
+<main>
+<div class="palco">
+
+  <section class="aparelho" aria-label="Tela do jogo">
+    <div class="vidro">
+      <div class="tela">
+        <canvas id="tela" width="240" height="160" role="img" aria-label="Imagem ao vivo do jogo"></canvas>
+        <div class="aviso" id="aviso"><p><b id="aviso-titulo">Conectando</b><span id="aviso-texto">A imagem já aparece.</span></p></div>
+      </div>
+      <p class="legenda"><span class="led" aria-hidden="true"></span><span id="lugar">&nbsp;</span></p>
+    </div>
+    <div class="controles" aria-hidden="true">
+      <div class="ombro" data-b="L">L</div><div class="ombro dir" data-b="R">R</div>
+      <div class="cruz"><i data-b="Up"></i><i data-b="Left"></i><i class="meio"></i><i data-b="Right"></i><i data-b="Down"></i></div>
+      <div class="meio-botoes"><span><i data-b="Select"></i>select</span><span><i data-b="Start"></i>start</span></div>
+      <div class="ab"><i data-b="B">B</i><i data-b="A">A</i></div>
+    </div>
+  </section>
+
+  <section class="painel" aria-label="O que o robô está fazendo">
+    <div class="relogio">
+      <h2 id="partida">Partida</h2>
+      <p id="relogio" class="digitos" role="timer">0:00:00</p>
+      <div class="trilho" title="Quanto da rota já foi"><i id="trilho"></i></div>
+      <p class="miudo" id="progresso">&nbsp;</p>
+    </div>
+
+    <div class="agora">
+      <h2>Agora</h2>
+      <p class="grande" id="agora">Esperando o robô</p>
+      <p id="porque">&nbsp;</p>
+    </div>
+
+    <div class="pensa">
+      <h2 id="pensa-titulo">Leu na tela</h2>
+      <div id="luta" hidden>
+        <p class="jogada" id="jogada"></p>
+        <p id="motivo"></p>
+        <div class="vidas">
+          <p><span id="ele-nome"></span><b id="ele-nivel"></b><i class="barra"><u id="ele-hp"></u></i></p>
+          <p><span id="eu-nome"></span><b id="eu-nivel"></b><i class="barra"><u id="eu-hp"></u></i></p>
+        </div>
+      </div>
+      <p class="leu" id="leu">&nbsp;</p>
+    </div>
+
+    <div class="insignias">
+      <h2>Insígnias <b id="n-insignias">0 de 8</b></h2>
+      <ol id="insignias"></ol>
+    </div>
+
+    <div class="time">
+      <h2>Time</h2>
+      <ol id="time"><li class="vazio">Ainda sem Pokémon</li></ol>
+    </div>
+  </section>
+</div>
+
+<section class="explica" id="como">
+  <h2>Como funciona</h2>
+  <p class="abre">O jogo roda de verdade num computador do autor do projeto, com a cópia dele. Aqui chega só a imagem. Nenhum botão desta página mexe no jogo: quem joga é o programa.</p>
+  <p class="abre">Esta página mostra um robô só. Quem baixa o código vê a própria partida no próprio computador, ou numa página que publicar na própria conta. Ela não aparece aqui.</p>
+  <dl>
+    <dt>Ele só vê a tela</dt>
+    <dd>São 240 por 160 pontos, os mesmos que você está vendo. O programa não lê a memória do jogo, não salva para tentar de novo e não usa trapaça. Para saber onde está, compara o desenho da tela com os mapas; para ler um texto, reconhece letra por letra.</dd>
+    <dt>Estudou antes de jogar</dt>
+    <dd>Como quem lê um detonado: mapas, treinadores e golpes foram tirados da cópia do jogo e viraram uma rota de <span id="n-passos">202</span> passos, do quarto em Pallet até o Hall da Fama. A rota já vem pronta. O que muda na hora é o caminho, quando alguém atravessa na frente, e a luta.</dd>
+    <dt>Nas lutas, faz as contas</dt>
+    <dd>Quando a jogada não é óbvia, ele repete a luta num simulador, de algumas a centenas de vezes, sorteando o que a tela não mostra, e fica com a jogada que mais vence. Leva até dois décimos de segundo.</dd>
+    <dt>Não é aprendizado de máquina</dt>
+    <dd>Ele não treina e não melhora sozinho de uma partida para a outra. É um programa comum, em Python, escrito pelo Claude Code, a inteligência artificial de programação da Anthropic. Quando joga mal, é o código que está errado, e alguém precisa consertar.</dd>
+    <dt>Nenhuma partida é igual</dt>
+    <dd>No começo ele espera um tempo sorteado, e isso muda toda a sorte do jogo: quem aparece no mato, quem acerta, quem erra. Se perde uma luta, volta do Centro Pokémon e tenta outra vez.</dd>
+  </dl>
+  <p class="codigo"><a id="codigo" href="#como" data-falta="1">Código no GitHub</a> <span id="codigo-nota">Endereço em breve.</span></p>
+</section>
+</main>
+
+<footer>
+  <p>Projeto de fã, não oficial. Não tem ligação com Nintendo, Game Freak, Creatures, The Pokémon Company ou Anthropic. O jogo não está nesta página nem no código: para rodar em casa, cada pessoa usa a própria cópia.</p>
+  <p>Esta página conta quantas pessoas entram por dia, sem cookies e sem guardar quem são.</p>
+</footer>
+<noscript><p class="semjs">A transmissão precisa de JavaScript ligado no navegador.</p></noscript>
+</body>
+</html>
