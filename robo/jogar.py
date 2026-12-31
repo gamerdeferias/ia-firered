@@ -608,6 +608,7 @@ class Jogador:
         k = rota.ROTA.index(p); depois = [q.op['quais'] for q in rota.ROTA[k + 1:k + 4] if q.tipo == 'capturar' and q.op['mapa'] == mid]      # aproveita quem o próximo passo quer
         if not s.ate(mid, p): return False
         for _ in range(p.op.get('limite', 60)):
+            if tem(quais): return True                                                   # veio numa luta do caminho: não precisa de outro
             par = s.vaivem(mid)
             if not par: s.log('sem lugar com encontros perto'); return False
             r = andar.ir(s.e, par[0], **{**s.poderes(), 'lutas': 'indiferente'})

@@ -487,20 +487,21 @@ def _time_livre(c):
     """Tela do time esperando a escolha de um Pokémon (sem fala nem menu por cima)."""
     return _equipe_pronta(c) if ot.cena(c) == 'time' and not ot.caixa(c) and not ot.menu(c) else None
 
-def _indice_time(t, alvo):
+def _indice_time(t, alvo, serve=None):
+    """Posição de alvo (posição ou nome) na tela do time. Com nomes repetidos, o primeiro que serve(posição, dados), ou o primeiro de todos."""
     if isinstance(alvo, int): return alvo if 0 <= alvo < len(t['mons']) else None
     v = [i for i, m in enumerate(t['mons']) if m['nome'] and _n(m['nome']) == _n(alvo)]
-    return v[0] if len(v) == 1 else None
+    return next((i for i in v if serve and serve(i, t['mons'][i])), v[0] if v else None)
 
-def apontar_time(e, alvo):
+def apontar_time(e, alvo, serve=None):
     """Leva a seleção até o Pokémon (posição 0-5 ou nome). Devolve o índice ou None."""
     q = e.quadros
     while e.quadros - q < 400:
         t = espera(e, _equipe_pronta, 240)
         if not t: _falha('a tela do time não abriu'); return None
-        i = _indice_time(t, alvo)
+        i = _indice_time(t, alvo, serve)
         if i is None:                                                                                # o desenho pulando pode tapar a 1ª letra: olha mais alguns quadros
-            if isinstance(alvo, str): i = espera(e, lambda c: (lambda w: w and (lambda j: None if j is None else (j,))(_indice_time(w, alvo)))(_equipe_pronta(c)), 40)
+            if isinstance(alvo, str): i = espera(e, lambda c: (lambda w: w and (lambda j: None if j is None else (j,))(_indice_time(w, alvo, serve)))(_equipe_pronta(c)), 40)
             if i is None: _falha('%r não está no time' % (alvo,)); return None
             i = i[0]; t = _equipe_pronta(_ver(e)) or t
         a = t['cursor']
@@ -526,9 +527,9 @@ def ver_time(e, sair=True):
     if sair: _sai_time(e) if luta else fechar(e)
     return t
 
-def _menu_mon(e, alvo, opcao):
+def _menu_mon(e, alvo, opcao, serve=None):
     """Time aberto -> abre o menu do Pokémon e escolhe a opção."""
-    if apontar_time(e, alvo) is None: return False
+    if apontar_time(e, alvo, serve) is None: return False
     janela = lambda c: ot.cena(c) == 'time' and (lambda m: m and 'CANCEL' in m.itens and m)(ot.menu(c))
     if not aperta_ate(e, 'A', janela, _time_livre, 60, 8): return _falha('o Pokémon não abriu o menu')
     m = janela(_ver(e)); op = next((x for x in ([opcao] if isinstance(opcao, str) else opcao) if _indice(m.itens, x) is not None), None)
@@ -567,7 +568,7 @@ def usar_item(e, item, alvo=None, golpe=None, esquecer=None, evoluir=True):
     r = espera(e, abriu, 260)
     if r is None: return _sair_menu(e, luta, 'o item não reagiu')
     if r == 'time':
-        i = apontar_time(e, alvo if alvo is not None else 0)
+        i = apontar_time(e, alvo if alvo is not None else 0, lambda i, m: bool(m['vivo']) != ('REVIVE' in item))
         if i is None: return _sair_menu(e, luta)
         hp = lambda c: (lambda t: t and len(t['mons']) > i and t['mons'][i]['hp'])(_time_livre(c)); antes = hp(_ver(e))
         mudou = lambda c: not _time_livre(c) or None not in (antes, hp(c)) and hp(c) != antes            # a barra de HP sobe 1 ponto por quadro ANTES da mensagem (até ~250 quadros)
@@ -848,7 +849,7 @@ def _volta_acao(e):
 def trocar(e, alvo, d=None):
     """Manda outro Pokémon (nome ou posição NA TELA do time) para a luta: do menu de ação ou quando o jogo pede. True = saiu da tela do time."""
     if ot.cena(_ver(e)) != 'time' and not _abrir_time(e): return False
-    if not _menu_mon(e, alvo, ('SHIFT', 'SEND OUT')): return _sai_time(e)
+    if not _menu_mon(e, alvo, ('SHIFT', 'SEND OUT'), lambda i, m: m['vivo'] and i >= (2 if d and d.dupla else 1)): return _sai_time(e)       # os primeiros da tela já estão em campo
     falas.append(''); n = len(falas)
     r = espera(e, lambda c: 'luta' if ot.cena(c) == 'luta' else 'fala' if ot.cena(c) == 'time' and ot.caixa(c) and ot.caixa(c).texto else None, 200)
     if r == 'luta': return True

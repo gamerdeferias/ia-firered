@@ -357,6 +357,12 @@ def _meu(mem, nome): return any(nome.upper() in (p['nome'].upper(), (p.get('apel
 def _mexe(L, quem, atr, forte, sentido):
     k = _NUM[re.sub(r'sp\. ?', 'SP. ', atr, flags=re.I).upper()]; n = (2 if forte else 1) * (1 if sentido.lower() == 'rose' else -1); L[quem][k] = max(-6, min(6, L[quem][k] + n))
     if quem == 'eu' and n > 0: L['viu'] = (L['viu'] or ()) + (k,)
+def _em_campo(tm, L, nome, caiu=False):
+    """Índice no time de quem está na luta com esse nome (None se não há). Dois iguais: o ativo, senão o primeiro, e só entre os que estão de pé.
+    caiu = quem é o do "X fainted!": quem acabei de mandar entrar ou o ativo, mesmo que a tela do time, lida antes da frase, já o mostre com 0."""
+    v = [k for k, p in enumerate(tm) if (nome or '').upper() in (p['nome'].upper(), (p.get('apelido') or '-').upper())]
+    if caiu: return next((k for k in (L['entrou'], L['ativo']) if k in v), v[0] if v else None)
+    v = [k for k in v if tm[k].get('hp')] or v; return L['ativo'] if L['ativo'] in v else v[0] if v else None
 def mensagem(mem, texto):
     """Atualiza o que sabemos da luta com um texto lido na tela."""
     t = ' '.join(texto.replace('’', "'").split()); L = mem.setdefault('luta', _zerada()); b = t.lower(); ele = b.startswith(('foe ', 'wild ')); q = 'ele' if ele else 'eu'
@@ -385,8 +391,8 @@ def mensagem(mem, texto):
     if m: L['carrega'] = None; L['ultimo'] = m.group(3).upper(); L['recarga'] = L['ultimo'] in ('HYPER BEAM', 'BLAST BURN', 'HYDRO CANNON', 'FRENZY PLANT')
     if L['treinador'] is not None and not ele and re.search(r' used (full restore|hyper potion|super potion|max potion|potion|full heal|x \w+|guard spec\.?|dire hit)', b) and not _meu(mem, b.split(' ')[0]): L['itens'] += 1
     if not ele and (m := re.search(r'^(\S+) fainted', b)):                  # um dos nossos caiu: fica com 0 de HP também na memória
-        for k, p in enumerate(mem.get('time', ())):
-            if m.group(1).upper() in (p['nome'].upper(), (p.get('apelido') or '').upper()): p['hp'] = 0; p['status'] = ''; L['caiu'] = k
+        k = _em_campo(mem.get('time', ()), L, m.group(1), True)
+        if k is not None: mem['time'][k].update(hp=0, status=''); L['caiu'] = k
     if ele and ' fainted' in b and L['alvo'] is not None:
         if L['alvo'] not in L['caidos']: L['caidos'].append(L['alvo'])
         L['ele'] = [0] * 7; L['conf_ele'] = 0; L['seed_ele'] = False; L['carrega'] = None; L['alvo'] = None
@@ -400,7 +406,7 @@ def reconstruir(estado, mem):
         if L['pend'] not in (L['viu'] or ()): L['eu'][L['pend']] = min(6, L['eu'][L['pend']] + 1)      # (o MINIMIZE do Muk contava como se fosse o nosso X SPECIAL, e saíam 4 seguidos)
         L['pend'] = None
     L['viu'] = (); L['turno'] += 1
-    cand = [k for k, p in enumerate(tm) if e['nome'] in (p['nome'], p.get('apelido'))]; i = L['ativo'] if L['ativo'] in cand else (cand[0] if cand else 0)
+    i = (L['ativo'] if e['nome'] is None else _em_campo(tm, L, e['nome'])) or 0      # nome que não deu para ler: continua o mesmo
     if L['ativo'] is not None and i != L['ativo']: L['eu'] = [0] * 7; L['conf_eu'] = 0; L['seed_eu'] = False; L['preso'] = 0; L['foco'] = False; L['sem'] = {k: v for k, v in L['sem'].items() if isinstance(k, str)}
     L['ativo'] = i; p = tm[i]
     if e.get('nivel') and e['nivel'] != p['nivel']: p['nivel'] = e['nivel']; p['atr'] = None if not p.get('atr_vivo') else p['atr']
@@ -496,7 +502,8 @@ def fortes(mem):
 def proximo(mem, estado=None):
     """Quem mandar quando o nosso desmaia (índice no time). estado: o último da tela, para comparar com o inimigo."""
     if estado is None: estado = mem.get('ult_estado')
-    n, _, kp = reconstruir(estado, mem) if estado else (None, None, 0); tm = mem['time']
+    tm = mem['time']; vida = [p['hp'] for p in tm]; n, _, kp = reconstruir(estado, mem) if estado else (None, None, 0)
+    for p, h in zip(tm, vida): p['hp'] = h                                   # o estado é de antes do desmaio; a tela do time, que já li, é de agora
     L = mem.get('luta') or _zerada(); caiu = L['caiu'] if L['caiu'] is not None else L['entrou'] if L['entrou'] is not None else L['ativo']      # quem eu acabei de mandar entrar pode ter caído na entrada
     if n is not None: tm[caiu]['hp'] = 0
     if n is None:
@@ -550,11 +557,14 @@ def _vida(p, t):
     if t.get('hpmax'): p['hpmax'] = t['hpmax']
     if t.get('vivo') is False or t.get('status') == 'FNT': p['hp'] = 0; p['status'] = ''
     elif t.get('hp') is not None: p['hp'] = t['hp']
+def _tira(l, nome):
+    """Tira da lista e devolve o primeiro com esse nome (None se não há): dois iguais no time são dois, cada um com a sua vida."""
+    i = next((i for i, p in enumerate(l) if p['nome'] == nome), None); return None if i is None else l.pop(i)
 def olhar_time(mem, tela_time):
     """Atualiza memoria['time'] com menus.ver_time(e): mesma ordem da tela; quem não estava entra."""
-    ant = {p['nome']: p for p in mem.get('time', ())}; out = []
+    ant = list({id(p): p for p in mem.get('time', ())}.values()); out = []
     for t in tela_time:
-        p = ant.get(t['nome']) or novo_mon(t['nome'], t['nivel'] or 5); out.append(p)
+        p = _tira(ant, t['nome']) or novo_mon(t['nome'], t['nivel'] or 5); out.append(p)
         for k in ('nivel', 'hp', 'hpmax'):
             if t.get(k) is not None:
                 if k == 'nivel' and t[k] != p['nivel']: p['atr'] = None
@@ -591,7 +601,7 @@ def preparar(mem, hp=.9, liga=False):
     return None
 def usou(mem, a, deu=True):
     """Depois de usar o que preparar() pediu. deu=False (o jogo recusou ou o item não existe): tira o item da memória para não pedir de novo."""
-    b = mem['bolsa']; p = next((x for x in mem['time'] if x['nome'] == a[2]), None)
+    b = mem['bolsa']; l = [x for x in mem['time'] if x['nome'] == a[2]]; p = next((x for x in l if (x['hp'] == 0) == ('REVIVE' in a[1])), l[0] if l else None)
     if not deu or not p: b[a[1]] = 0; return
     b[a[1]] = max(0, b.get(a[1], 0) - 1)
     if a[1] in ('REVIVE', 'MAX REVIVE'): p['hp'] = p['hpmax'] // (2 if a[1] == 'REVIVE' else 1); p['status'] = ''; p['vivo'] = True
@@ -654,9 +664,10 @@ def jogador(mem, treinador=None, mapa=None):
         _feito(mem, a); ult[:] = [a, tela]; return a
     def substituto(s, d):
         sincroniza(d)
+        resto = list({id(p): p for p in mem['time']}.values())
         for t in s.get('time') or ():
-            for p in mem['time']:
-                if p['nome'] == t['nome']: _vida(p, t)
+            p = _tira(resto, t['nome'])
+            if p: _vida(p, t)
         i = proximo(mem); T = mem['time']; L = mem['luta']
         if T[i]['hp'] <= 0 or i in L['pedidos']:                              # o jogo já recusou este, ou a memória diz que caíram todos: qualquer outro que ainda não tentei
             i = next((k for k in sorted(range(len(T)), key=lambda k: -(T[k]['hp'] or 0)) if k not in L['pedidos']), i)
