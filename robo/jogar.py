@@ -235,27 +235,36 @@ class Jogador:
         if not p or not p['hpmax']: return False
         pp = sum(n for g, n in zip(p['golpes'], p['pp']) if estrategia.VALOR.get(g, 0) >= 15)
         return p['hp'] < p['hpmax'] * .3 and not any(s.mem['bolsa'].get(n) for n, _ in CURA) or pp < 4
+    def destino(s):
+        """Os tiles (ou o mapa) do passo atual, para mapas.caminho; None se ele não tem lugar certo."""
+        a = s.passo and s.passo.alvo
+        if not a: return None
+        if isinstance(a, list): return [dst(x) for x in a]
+        return dst(a) if len(a) == 2 else [t for t, _ in mapas.ao_lado(*dst(a))] + [dst(a)]
     def ir_curar(s):
-        """Volta ao Centro mais perto e cura."""
+        """Volta ao Centro mais perto e cura. Só serve um de onde ainda se chega ao passo atual: degrau só se desce, e de Cerulean não se volta para a Rota 4."""
         if not andar.ONDE and not andar.localizar(s.e): return False
-        best = None
+        cs = []
         for cid, alvo in rota.ENFERMEIRA.items():
-            l = dict(mapas.ao_lado(alvo[:2], alvo[2], alvo[3])); r = s.custo(list(l)) if l else None
-            if r is not None and (best is None or r[0] < best[0]): best = (r[0], cid, alvo)
-        if not best: return False
+            l = [t for t, _ in mapas.ao_lado(*dst(alvo))]; r = s.custo(l) if l else None
+            if r is not None: cs.append((r[0], cid, alvo, olho_mapa.Lugar(*l[0], 'Down')))
+        if not cs: return False
+        cs.sort(); fim = s.destino(); la = s.custo(fim) if fim else None                  # daqui já não se chega ao passo: qualquer Centro serve
+        best = next((c for c in cs if la is None or s.custo(fim, c[3]) is not None), None)
+        if best is None or best is not cs[0] and la[0] < best[0]: s.log('de', cs[0][1], 'eu não voltaria: sigo sem curar'); return False
         s.log('vou curar em', best[1]); return s.ate(best[2], encostar=True) and s.faz_curar(None)
 
     # ---------- andar ----------
-    def custo(s, alvos):
-        """(quadros, None) a pé ou (quadros, (elevador, andar)) passando por um elevador; None se não há jeito."""
+    def custo(s, alvos, de=None):
+        """(quadros, None) a pé ou (quadros, (elevador, andar)) passando por um elevador; None se não há jeito. de = outro ponto de partida, em vez de onde estou."""
         op = {k: v for k, v in s.poderes().items() if k in ('correr', 'surf', 'cortar', 'bici', 'passes')}; op['vencidos'] = andar.VENCIDOS
-        r = mapas.caminho(andar.ONDE, alvos, **op) if andar.ONDE else None
+        eu = de or andar.ONDE; r = mapas.caminho(eu, alvos, **op) if eu else None
         if r is not None: return r.quadros, None
         melhor = None
         for el in ELEVADOR:
             predio = range(42, 47) if el == (1, 46) else range(47, 59); ls = {x[0] if isinstance(x[0], tuple) else x for x in (alvos if isinstance(alvos, list) else [alvos])}
-            if not andar.ONDE or el == (1, 46) and 'LIFT KEY' not in s.mem['bolsa'] or not any(m[0] == 1 and m[1] in predio for m in ls | {andar.ONDE.mapa}): continue
-            ida = 0 if andar.ONDE.mapa == el else getattr(mapas.caminho(andar.ONDE, el, **op), 'quadros', None)
+            if not eu or el == (1, 46) and 'LIFT KEY' not in s.mem['bolsa'] or not any(m[0] == 1 and m[1] in predio for m in ls | {eu.mapa}): continue
+            ida = 0 if eu.mapa == el else getattr(mapas.caminho(eu, el, **op), 'quadros', None)
             if ida is None: continue
             for m, M in mapas.MAPAS.items():
                 t = next((t for t, w in M.warps.items() if w and w[0] == el), None)

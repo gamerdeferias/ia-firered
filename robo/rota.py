@@ -9,6 +9,7 @@ Passo: id, trecho, tipo, alvo, feito, txt, op
   alvo = (g, n) um mapa inteiro, (g, n, x, y) um tile (falar/pegar/usar: o tile da pessoa/objeto, não o meu) ou None
   op   = opções do tipo (ver TIPOS). Comuns a todos:
          antes: item/preparo pedido antes            opcional: pode pular se der errado ou estiver atrasado
+         dispensavel: tenta como os outros, mas depois de 6 falhas segue sem ele
          hp: fração mínima de HP (e sem status) antes de começar a luta: repetir estrategia.preparar(mem, op['hp']) e menus.usar_item até dar None
          lutas: ids dos treinadores que o caminho encontra (na ordem provável)        repel: usar Repel neste trecho
 
@@ -118,7 +119,7 @@ P('rocket-352', 'luta', (1, 3, 18, 27), ('venceu', 352), 'Rocket (Sandshrew, Rat
 pegar('revive-moon', (1, 3, 24, 6), 'REVIVE', '3 s de desvio. O REVIVE muda a luta: se o principal cai, um ajudante entra, levanta ele e a luta continua (rival de Cerulean 92% -> 99,7%)')
 P('moon-b2f', 'ir', (1, 3, 14, 8), ('venceu', 170), 'Rockets 354 e 351 no caminho; o Super Nerd Miguel fecha os fósseis', lutas=(354, 351, 170))
 P('fossil', 'falar', (1, 3, 14, 7), ('fala', 'Obtained the HELIX FOSSIL'), 'Pegar um fóssil libera a passagem', respostas={'HELIX FOSSIL': 'sim'})
-P('mega-punch', 'falar', (3, 22, 47, 3), ('golpe', EU, 'MEGA PUNCH'), 'Na saída do Mt. Moon: o de cima à esquerda ensina MEGA PUNCH de graça (uma vez). Esquecer TACKLE', respostas={'only once': 'sim', 'MEGA PUNCH': 'sim', 'teach': 'sim'}, esquecer='TACKLE')
+P('mega-punch', 'falar', (3, 22, 47, 3), ('golpe', EU, 'MEGA PUNCH'), 'Na saída do Mt. Moon: o de cima à esquerda ensina MEGA PUNCH de graça (uma vez). Esquecer TACKLE', respostas={'only once': 'sim', 'MEGA PUNCH': 'sim', 'teach': 'sim'}, esquecer='TACKLE', dispensavel=True)
 curar('Cerulean')
 
 # ================================================================ 3. Cerulean
